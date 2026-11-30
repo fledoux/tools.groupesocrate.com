@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'google_workspace' => [
+        'credentials_path' => env('GOOGLE_WORKSPACE_CREDENTIALS_PATH'),
+        'domain' => env('GOOGLE_WORKSPACE_DOMAIN'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
