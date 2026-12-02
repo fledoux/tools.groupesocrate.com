@@ -7,6 +7,44 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Composer et les API Google
+
+Le projet utilise Laravel 13 et `google/apiclient: ^2.20`. Le diagnostic ci-dessous a été réalisé avec PHP 8.5.13 et Composer 2.11.3.
+
+### Configuration à conserver
+
+- Garder `Google\Task\Composer::cleanup` dans `scripts.pre-autoload-dump`. Son affichage pendant `composer update` est attendu.
+- Garder `Directory` et `Gmail` dans `extra.google/apiclient-services`. Le script Google supprime les services absents de cette liste avant la génération de l’autoload.
+- Garder `config.optimize-autoloader` à `true`, la dépendance `google/apiclient-services` et les scripts Laravel existants.
+- Versionner `composer.json` et `composer.lock`. Laisser `vendor/` hors de Git et limiter les réinstallations des services Google aux cas où des fichiers doivent être restaurés.
+
+Les classes utilisées sont `Google\Client`, `Google\Service\Gmail`, `Google\Service\Gmail\SendAs`, `Google\Service\Directory` et `Google\Service\Directory\User`. Voir `GoogleLoginController`, `GoogleWorkspaceClient`, `GmailSignature`, `GoogleWorkspaceDirectory` et `GmailSignatureTest`.
+
+### Ajouter une API Google
+
+Ajouter le nom exact du service dans `extra.google/apiclient-services`, puis réinstaller uniquement `google/apiclient-services` depuis la racine du projet pour restaurer les fichiers supprimés lors du nettoyage précédent.
+
+```bash
+composer reinstall google/apiclient-services
+```
+
+Vérifier que les classes du nouveau service sont accessibles via l’autoload et que les classes Gmail et Directory le restent. Synchroniser `composer.lock` si nécessaire et versionner les deux fichiers Composer. [Documentation officielle de Google](https://github.com/googleapis/google-api-php-client#cleaning-up-unused-services)
+
+### Diagnostic et résultats
+
+`composer update` restait longtemps à l’étape `Generating optimized autoload files`. Le diagnostic a écarté la résolution des dépendances, les téléchargements, les plugins Composer et les scripts Laravel comme causes principales. Le package `google/apiclient-services` représentait à lui seul 81 % des fichiers PHP dans `vendor/`.
+
+| Indicateur | Avant | Après |
+| --- | ---: | ---: |
+| Services Google | 338 | 2 |
+| Fichiers PHP du package Google | 37 908 | 236 |
+| Taille du package Google | 210 Mo | 1,5 Mo |
+| Fichiers PHP dans `vendor/` | 46 781 | 9 118 |
+
+Le nettoyage a réduit la taille du package Google de 99,29 %. Lors de la validation, l’autoload optimisé a indexé 7 816 classes et les cinq classes Google utilisées étaient accessibles. Le fichier de verrouillage a été synchronisé sans changement de version et le dernier `composer update` s’est terminé sans erreur ni vulnérabilité signalée.
+
+Sur le poste macOS, le parcours des 9 118 fichiers PHP a pris 0,261 s, la lecture des métadonnées 0,296 s et la lecture du contenu 52,265 s. Microsoft Defender Endpoint Security était actif. Son rôle dans la lenteur reste indéterminé. L’investigation s’est arrêtée après validation de la correction, sans modification ni exclusion antivirus.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
