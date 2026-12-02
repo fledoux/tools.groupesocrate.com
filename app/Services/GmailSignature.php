@@ -2,15 +2,14 @@
 
 namespace App\Services;
 
-use Google\Client;
 use Google\Service\Gmail;
 use Google\Service\Gmail\SendAs;
-use GuzzleHttp\Client as HttpClient;
 use InvalidArgumentException;
-use RuntimeException;
 
 class GmailSignature
 {
+    public function __construct(private GoogleWorkspaceClient $workspace) {}
+
     public function deploy(string $email, string $html): string
     {
         if (trim($html) === '') {
@@ -35,42 +34,8 @@ class GmailSignature
 
     private function gmailFor(string $email): Gmail
     {
-        $domain = trim((string) config('services.google_workspace.domain'));
+        $this->workspace->validateTarget($email);
 
-        if ($domain === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)
-            || strcasecmp(substr(strrchr($email, '@'), 1), $domain) !== 0) {
-            throw new InvalidArgumentException('L’adresse doit appartenir au domaine Google Workspace configuré.');
-        }
-
-        $path = (string) config('services.google_workspace.credentials_path');
-        $resolvedPath = realpath($path);
-        $projectPath = realpath(base_path());
-        $publicPath = realpath(public_path());
-
-        if ($path === '' || $resolvedPath === false || ! is_file($resolvedPath) || ! is_readable($resolvedPath)
-            || str_starts_with($resolvedPath, $projectPath.DIRECTORY_SEPARATOR)
-            || str_starts_with($resolvedPath, $publicPath.DIRECTORY_SEPARATOR)) {
-            throw new RuntimeException('Le fichier du compte de service doit être accessible hors du dépôt et du répertoire public.');
-        }
-
-        $contents = file_get_contents($resolvedPath);
-
-        if ($contents === false) {
-            throw new RuntimeException('Le fichier du compte de service est illisible.');
-        }
-
-        $account = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
-
-        if (($account['type'] ?? null) !== 'service_account') {
-            throw new RuntimeException('La configuration Google Workspace doit désigner un compte de service.');
-        }
-
-        $client = new Client;
-        $client->setHttpClient(new HttpClient(['connect_timeout' => 5, 'timeout' => 15]));
-        $client->setAuthConfig($account);
-        $client->setScopes([Gmail::GMAIL_SETTINGS_BASIC]);
-        $client->setSubject($email);
-
-        return new Gmail($client);
+        return new Gmail($this->workspace->forSubject($email, Gmail::GMAIL_SETTINGS_BASIC));
     }
 }

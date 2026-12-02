@@ -17,6 +17,9 @@ return [
     'google_workspace' => [
         'credentials_path' => env('GOOGLE_WORKSPACE_CREDENTIALS_PATH'),
         'domain' => env('GOOGLE_WORKSPACE_DOMAIN'),
+        'directory_admin' => env('GOOGLE_WORKSPACE_DIRECTORY_ADMIN'),
+        'oauth_client_id' => env('GOOGLE_OAUTH_CLIENT_ID'),
+        'oauth_client_secret' => env('GOOGLE_OAUTH_CLIENT_SECRET'),
     ],
 
     'postmark' => [
