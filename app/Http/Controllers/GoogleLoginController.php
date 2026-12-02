@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Throwable;
@@ -68,14 +69,14 @@ class GoogleLoginController extends Controller
         }
 
         try {
-            $user = User::query()->firstOrCreate(['google_subject' => $identity['sub']], [
+            $user = DB::transaction(fn (): User => User::query()->firstOrCreate(['google_subject' => $identity['sub']], [
                 'email' => $email,
                 'email_verified_at' => now(),
                 'name' => Str::limit((string) ($identity['name'] ?? $email), 255, ''),
                 'first_name' => Str::limit((string) ($identity['given_name'] ?? ''), 100, '') ?: null,
                 'last_name' => Str::limit((string) ($identity['family_name'] ?? ''), 100, '') ?: null,
                 'password' => Str::random(64),
-            ]);
+            ]));
         } catch (UniqueConstraintViolationException) {
             return redirect()->route('login')->withErrors(['google' => 'Cette adresse est déjà liée à un autre compte Laravel.']);
         }
